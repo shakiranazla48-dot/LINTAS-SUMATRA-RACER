@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Lintas Sumatra Racer</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="c"></div>
+<div class="hud" id="hud">
+<div class="tl" id="tl"><b id="time">45.0</b><i>detik tersisa</i></div>
+<div class="tc"><b id="score">0</b><i id="rk">skor</i></div>
+<div class="tr"><b id="dist">0</b><i>meter</i></div>
+<div class="pol" id="pol"></div>
+<div class="prog"><i id="gl">Checkpoint 1</i><div class="bar"><span id="gp" style="width:0"></span></div></div>
+<div class="mission"><b id="mtitle">MISI BALAPAN</b><i id="mdesc" style="display:block;font-size:15px">Selesaikan misi untuk bonus!</i><div class="bar"><span id="mp" style="width:0;background:linear-gradient(90deg,#2ec4d6,#ffd24a)"></span></div></div>
+<button id="pauseBtn" type="button">Ⅱ JEDA</button>
+<div class="bl"><b id="spd">0</b><i>km/jam</i></div>
+<div class="br"><i>Nitro</i><div class="bar"><span id="nit"></span></div></div><div id="toast"></div>
+</div>
+<div id="fx"></div>
+<div class="panel" id="menu">
+<h1>Lintas<br>Sumatra<br>Racer</h1>
+<p>Salip angkot, mobil, dan truk di jalan lintas. Kumpulkan koin, injak pad oranye untuk turbo, dan lewati checkpoint sebelum waktu habis.</p>
+<div class="sw hide" id="sw"></div>
+<div><i style="font-style:normal;font-size:20px">Tingkat kesulitan</i><div class="sw df" id="df"></div></div>
+<button class="btn" id="go">Mulai balapan</button>
+<div class="menu-actions"><button class="mini-btn" id="garageOpen">GARASI</button><button class="mini-btn" id="settingsOpen">PENGATURAN</button></div>
+<div class="stats-strip" id="careerStats">KARIER: 0 koin · 0 checkpoint · 0 m</div>
+<div class="keys">Kemudi: panah kiri/kanan atau A/D. Rem: panah bawah atau S. Nitro: Spasi atau Shift. Suara: M. Jeda: P. Kamera: C. Layar penuh: F. Gamepad juga bisa dipakai.</div>
+<div><i style="font-style:normal;font-size:20px">Papan skor</i><ol id="lb1"></ol></div>
+</div>
+<div class="panel hide" id="garage"><h1>GARASI</h1><p>Pilih cat mobil dan gunakan koin hasil balapan untuk membuka warna spesial.</p><div class="garage-balance">SALDO: <b id="bank">0</b> KOIN</div><div class="garage-grid" id="paintGrid"></div><div class="achievement-box"><b>PENCAPAIAN</b><div id="achievementList">Belum ada pencapaian.</div></div><div class="garage-actions"><button class="btn" id="garageBack">Kembali</button></div></div>
+<div class="panel hide" id="settings"><h1>PENGATURAN</h1><p>Atur pengalaman bermainmu.</p><button class="btn setting-btn" id="soundToggle">Suara: Aktif</button><button class="btn setting-btn" id="qualityToggle">Grafis: Otomatis</button><button class="lnk" id="settingsBack">Kembali</button></div>
+<div class="panel hide" id="over"><h1>Waktu<br>habis</h1><p id="res"></p><input id="nm" maxlength="12" placeholder="Nama kamu" autocomplete="off" aria-label="Nama kamu"><button class="btn" id="save">Simpan dan main lagi</button><button class="lnk" id="skip">Kembali ke menu</button><ol id="lb2"></ol></div>
+<div class="panel hide" id="pause"><h1>Jeda<br>Balapan</h1><p>Balapan sedang dijeda. Siap melanjutkan perjalanan?</p><button class="btn" id="resume">Lanjutkan</button><button class="lnk" id="pauseMenu">Kembali ke menu utama</button><div class="keys">Tekan P untuk melanjutkan balapan.</div></div>
+<div id="touch"><div><button data-k="l">&#9664;</button><button data-k="r">&#9654;</button></div><div><button data-k="b">Rem</button><button data-k="n">Nitro</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/game.js"></script>
+</body></html>
