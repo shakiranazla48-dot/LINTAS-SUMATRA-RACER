@@ -79,7 +79,7 @@ input{font:inherit;font-size:24px;padding:8px 12px;border:3px solid #ffd24a;back
 <div id="fx"></div>
 <div class="panel" id="menu">
   <h1>Lintas<br>Sumatra<br>Racer</h1>
-  <p>Salip angkot, mobil, dan truk di jalan lintas Sumatra. Kumpulkan koin, gunakan turbo, dan lewati checkpoint. Semakin jauh kamu melaju, semakin padat lalu lintas dan semakin agresif polisi.</p>
+  <p>Salip angkot, mobil, dan truk di jalan lintas Sumatra. Kumpulkan koin, gunakan turbo, dan lewati checkpoint. Semakin jauh kamu melaju, semakin padat lalu lintas, muncul barikade jalan, kendaraan makin cepat, dan polisi makin sulit dikejar.</p>
   <div><i style="font-style:normal;font-size:20px">Pilih warna mobil</i><div class="sw" id="sw"></div></div>
   <div><i style="font-style:normal;font-size:20px">Tingkat kesulitan</i><div class="sw df" id="df"></div></div>
   <button class="btn" id="go">Mulai balapan</button>
@@ -260,7 +260,7 @@ function emit(x,y,z,vx,vy,vz,c,L,sz){const q=pm[pIx++%pm.length];q.m.visible=tru
 function stepP(dt){pm.forEach(q=>{if(q.l<=0)return;q.l-=dt;if(q.l<=0){q.m.visible=false;return}q.m.position.addScaledVector(q.v,dt);q.m.material.opacity=q.l/q.L;q.m.scale.setScalar(q.s*(.5+q.l/q.L))})}
 const TC=[0xf2c94c,0x3aa6c8,0xe8e2d4,0x7ed17c,0xb06ad8,0xff8fa3];
 const coinG=new THREE.BoxGeometry(1,1,.18),coinM=new THREE.MeshBasicMaterial({color:0xffd24a}),padM=new THREE.MeshBasicMaterial({color:0xff7a2e});
-let coins=[],pads=[],powerups=[];const lines=[];const powerGeo=new THREE.OctahedronGeometry(1.25);const powerDefs=[{id:'magnet',color:0x42d9ff},{id:'shield',color:0x65f28b},{id:'nitro',color:0xff9b36}];const powerMats=powerDefs.map(x=>new THREE.MeshBasicMaterial({color:x.color,wireframe:true}));
+let coins=[],pads=[],powerups=[],hazards=[];const lines=[];const powerGeo=new THREE.OctahedronGeometry(1.25);const powerDefs=[{id:'magnet',color:0x42d9ff},{id:'shield',color:0x65f28b},{id:'nitro',color:0xff9b36}];const powerMats=powerDefs.map(x=>new THREE.MeshBasicMaterial({color:x.color,wireframe:true}));
 const lm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.45,fog:false});
 for(let i=0;i<40;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,4),lm),a=Math.random()*6.28,r=4+Math.random()*9;
   l.position.set(Math.cos(a)*r,Math.sin(a)*r*.6,-Math.random()*80);cam.add(l);lines.push(l)}
@@ -332,7 +332,7 @@ document.querySelectorAll('#touch button').forEach(b=>{
 let diff=1,polSirT=0,polFlip=false,camM=0,coinN=0,state='menu',p,traffic=[],time=45,score=0,dist=0,gateZ=1000,gateStart=0,envT=0,fxA=0,best=0,beat=false,idle=0,gateN=0,combo=0,comboT=0,cd=0,lastCd=0,lookX=0,toastT,magnetTimer=0;
 function toast(m,ms=1100){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}
 function reset(){
-  traffic.forEach(t=>scene.remove(t.m));traffic=[];coins.forEach(c=>scene.remove(c.m));coins=[];pads.forEach(c=>scene.remove(c.m));pads=[];powerups.forEach(o=>scene.remove(o.m));powerups=[];magnetTimer=0;$('powerTag').style.display='none';
+  traffic.forEach(t=>scene.remove(t.m));traffic=[];coins.forEach(c=>scene.remove(c.m));coins=[];pads.forEach(c=>scene.remove(c.m));pads=[];powerups.forEach(o=>scene.remove(o.m));powerups=[];hazards.forEach(h=>scene.remove(h.m));hazards=[];magnetTimer=0;$('powerTag').style.display='none';
   p={x:cx(0)+2,z:0,v:0,st:0,nit:60,inv:0,sh:0,boost:0,gap:90};
   layout();
 }
@@ -370,12 +370,12 @@ $('skip').onclick=toMenu;
 $('nm').addEventListener('keydown',e=>{if(e.key==='Enter'){saveScore();start()}});
 
 function spawn(){
-  const z=p.z+(diff===2?210:diff===1?250:280)+Math.random()*(diff===2?210:diff===1?235:260),lane=Math.random()*4|0;
+  const rampLevel=Math.floor(dist/1200),z=p.z+(diff===2?185:diff===1?225:260)+Math.random()*(diff===2?190:diff===1?215:240),lane=Math.random()*4|0;
   if(traffic.some(t=>t.lane===lane&&Math.abs(t.z-z)<45))return;
   const r=Math.random(),truckChance=[.14,.2,.29][diff],type=(r<truckChance&&lane<2)?'truck':r<[.48,.56,.64][diff]?'angkot':'car';
   const col=type==='angkot'?0x2fa05f:TC[Math.random()*TC.length|0];
   const m=makeCar(type,col);scene.add(m);
-  traffic.push({m,lane,z,v:LSP[lane]*(1+diff*.1+Math.min(gateN*.012,.16)),len:m.userData.len,wid:m.userData.wid,sc:false});
+  traffic.push({m,lane,z,v:LSP[lane]*(1+diff*.13+Math.min(gateN*.016,.22)+Math.min(rampLevel*.012,.18)),len:m.userData.len,wid:m.userData.wid,sc:false});
 }
 function crash(t,dxx,dzz){
   p.inv=[1.6,1.3,1.0][diff];p.sh=.55;combo=0;time=Math.max(0,time-[2,3,4][diff]);fxA=.9;
@@ -419,9 +419,9 @@ function update(dt){
   p.inv=Math.max(0,p.inv-dt);
 
   /* lalu lintas */
-  const ramp=Math.floor(dist/1800);
-  const target=state==='menu'?8:Math.min(34,7+diff*5+gateN*3+ramp*2);
-  if(traffic.length<target&&state!=='over')spawn();
+  const ramp=Math.floor(dist/1200);
+  const target=state==='menu'?8:Math.min(44,8+diff*6+gateN*3+ramp*3);
+  if(traffic.length<target&&state!=='over'&&Math.random()<dt*(1.8+diff*.35+Math.min(ramp*.08,.7)))spawn();
   for(let i=traffic.length-1;i>=0;i--){
     const t=traffic[i];t.z+=t.v*dt;
     const tx=cx(t.z)+LANES[t.lane];t.m.position.set(tx,0,t.z);t.m.rotation.y=Math.atan(dcx(t.z));
@@ -431,6 +431,20 @@ function update(dt){
       if(playing&&p.inv<=0&&Math.abs(dxx)<3.3){combo++;comboT=4;const a=50*combo;score+=a;p.nit=Math.min(100,p.nit+10);
         toast(combo>1?`Nyaris x${combo}! +${a}`:`Nyaris! +${a}`,700);beep(520+combo*60,.1)}}
     if(dzz<-60||dzz>700){scene.remove(t.m);traffic.splice(i,1)}
+  }
+
+  /* Rintangan jalan: cone/barikade makin sering saat jarak bertambah */
+  if(state==='play'&&hazards.length<5&&Math.random()<dt*(.10+diff*.055+Math.min(ramp*.012,.12))){
+    const lane=Math.random()*4|0,z0=p.z+260+Math.random()*300;
+    if(!hazards.some(h=>h.lane===lane&&Math.abs(h.z-z0)<55)&&!traffic.some(t=>t.lane===lane&&Math.abs(t.z-z0)<35)){
+      const m=new THREE.Group(),orange=new THREE.MeshBasicMaterial({color:0xff762e}),white=new THREE.MeshBasicMaterial({color:0xf4efe0}),base=new THREE.Mesh(new THREE.CylinderGeometry(.75,.85,.22,6),new THREE.MeshLambertMaterial({color:0x343342}));base.position.y=.12;m.add(base);
+      for(let k=-1;k<=1;k++){const cone=new THREE.Mesh(new THREE.ConeGeometry(.48,1.45,6),orange);cone.position.set(k*.85,.95,0);m.add(cone);const stripe=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,.16,6),white);stripe.position.set(k*.85,.78,0);m.add(stripe)}
+      scene.add(m);hazards.push({m,lane,z:z0,hit:false});
+    }
+  }
+  for(let i=hazards.length-1;i>=0;i--){const h=hazards[i],x=cx(h.z)+LANES[h.lane],dzz=h.z-p.z,dxx=x-p.x;h.m.position.set(x,0,h.z);h.m.rotation.y=Math.sin(performance.now()*.001+i)*.06;
+    if(playing&&!h.hit&&p.inv<=0&&Math.abs(dzz)<2.8&&Math.abs(dxx)<2.15){h.hit=true;p.inv=[1.25,1,0.8][diff];p.v*=.48;time=Math.max(0,time-[2,3,4][diff]);combo=0;fxA=.65;toast('Kena barikade! -'+[2,3,4][diff]+' detik',1100);beep(125,.28,'sawtooth',.2);for(let k=0;k<8;k++)emit(x,.7,h.z,(Math.random()-.5)*5,1+Math.random()*2,(Math.random()-.5)*5,0xff762e,.45,.3)}
+    if(dzz<-35){scene.remove(h.m);hazards.splice(i,1)}
   }
 
   /* power-up spawn: magnet, shield, nitro */
