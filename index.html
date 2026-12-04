@@ -58,6 +58,8 @@ input{font:inherit;font-size:24px;padding:8px 12px;border:3px solid #ffd24a;back
 .bar span{border-radius:12px}
 #toast{letter-spacing:1px}
 @media(max-width:700px){.panel{align-items:flex-start;padding:22px 6vw;gap:10px}#menu{padding:20px 6vw}h1{font-size:clamp(38px,12vw,68px)}.panel p{font-size:18px}.keys{font-size:15px}}
+
+.daily-card{max-width:390px;width:min(88vw,390px);padding:14px 16px;border:1px solid rgba(255,210,74,.7);border-left:5px solid #ffd24a;border-radius:9px;background:linear-gradient(135deg,rgba(30,20,48,.94),rgba(70,32,48,.8));box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:5px;color:#fff4e6;text-align:left}.daily-card b{font-size:11px;letter-spacing:2px;color:#ffd24a}.daily-card strong{font-size:19px;color:white}.daily-card span{font-size:13px;line-height:1.35}.daily-card small{font-size:11px;color:#ffe08a;letter-spacing:.4px}.profile-strip{padding:8px 13px;border-radius:6px;background:rgba(255,210,74,.12);border:1px solid rgba(255,210,74,.35);color:#ffe08a;font-weight:800;letter-spacing:.7px}
 </style>
 </head>
 <body>
@@ -82,12 +84,15 @@ input{font:inherit;font-size:24px;padding:8px 12px;border:3px solid #ffd24a;back
   <div><i style="font-style:normal;font-size:20px">Tingkat kesulitan</i><div class="sw df" id="df"></div></div>
   <button class="btn" id="go">Mulai balapan</button>
   <div class="keys">Kemudi: panah kiri/kanan atau A/D. Rem: panah bawah atau S. Nitro: Spasi atau Shift. Suara: M. Jeda: P. Kamera: C. Layar penuh: F. Gamepad juga bisa dipakai.</div>
+  <div class="daily-card" id="dailyMenu"></div>
+  <div class="profile-strip" id="profileStrip"></div>
   <div><i style="font-style:normal;font-size:20px">Papan skor</i><ol id="lb1"></ol></div>
 </div>
 
 <div class="panel hide" id="over">
   <h1>Waktu<br>habis</h1>
   <p id="res"></p>
+  <div class="daily-card" id="dailyOver"></div>
   <input id="nm" maxlength="12" placeholder="Nama kamu" autocomplete="off" aria-label="Nama kamu">
   <button class="btn" id="save">Simpan dan main lagi</button>
   <button class="lnk" id="skip">Kembali ke menu</button>
@@ -287,6 +292,22 @@ const setLB=a=>{try{localStorage.setItem('lsr_scores',JSON.stringify(a))}catch(e
 function drawLB(){const a=getLB();const h=a.length?a.map((r,i)=>`<li><span>${i+1}. ${r.n.replace(/[<>&]/g,'')}</span><span>${r.s}</span></li>`).join(''):'<li><span>Belum ada skor</span></li>';
   $('lb1').innerHTML=h;$('lb2').innerHTML=h}
 
+/* ---------- tantangan harian & progres ---------- */
+const dailyTasks=[
+ {id:'coins',title:'Pemburu Koin',desc:'Kumpulkan 18 koin dalam satu balapan.',goal:18},
+ {id:'gates',title:'Raja Checkpoint',desc:'Lewati 4 checkpoint dalam satu balapan.',goal:4},
+ {id:'distance',title:'Penjelajah Sumatra',desc:'Tempuh jarak 4.000 meter dalam satu balapan.',goal:4000},
+ {id:'score',title:'Pengejar Rekor',desc:'Raih skor 6.000 dalam satu balapan.',goal:6000}
+];
+function dayKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function getDaily(){let d;try{d=JSON.parse(localStorage.getItem('lsr_daily')||'null')}catch(e){}const key=dayKey();if(!d||d.day!==key){const now=new Date(),idx=(now.getFullYear()*372+(now.getMonth()+1)*31+now.getDate())%dailyTasks.length;d={day:key,task:dailyTasks[idx].id,done:false};try{localStorage.setItem('lsr_daily',JSON.stringify(d))}catch(e){}}return d}
+function dailyTask(){const d=getDaily();return dailyTasks.find(t=>t.id===d.task)||dailyTasks[0]}
+function dailyValue(t){return t.id==='coins'?coinN:t.id==='gates'?gateN:t.id==='distance'?Math.floor(dist):Math.floor(score)}
+function profileCoins(){try{return +(localStorage.getItem('lsr_profile_coins')||0)}catch(e){return 0}}
+function addProfileCoins(n){try{localStorage.setItem('lsr_profile_coins',String(profileCoins()+n))}catch(e){}}
+function renderDaily(){const d=getDaily(),t=dailyTask(),html='<b>🎯 TANTANGAN HARI INI</b><strong>'+t.title+'</strong><span>'+t.desc+'</span><small>'+(d.done?'SELESAI • HADIAH SUDAH DIKLAIM':'Selesaikan dalam satu balapan untuk bonus 250 koin profil')+'</small>';['dailyMenu','dailyOver'].forEach(id=>{const el=$(id);if(el)el.innerHTML=html});const ps=$('profileStrip');if(ps)ps.textContent='🪙 KOIN PROFIL: '+profileCoins()+' • REKOR JARAK: '+(+(localStorage.getItem('lsr_best_dist')||0))+' m'}
+function finishDaily(){const d=getDaily(),t=dailyTask();if(!d.done&&dailyValue(t)>=t.goal){d.done=true;try{localStorage.setItem('lsr_daily',JSON.stringify(d))}catch(e){}addProfileCoins(250);toast('TANTANGAN SELESAI! +250 KOIN PROFIL',2200);beep(1040,.35,'triangle',.2)}renderDaily()}
+
 /* ---------- input ---------- */
 const keys={l:0,r:0,b:0,n:0};
 const km={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowDown:'b',s:'b',S:'b',' ':'n',Shift:'n'};
@@ -318,7 +339,7 @@ function reset(){
 function start(){
   audioInit();if(ac&&ac.state==='suspended')ac.resume();
   reset();time=[60,45,35][diff];score=0;dist=0;gateN=0;coinN=0;gateStart=0;gateText('CHECKPOINT 1');best=(getLB()[0]||{s:0}).s;beat=false;gateZ=1000;combo=0;cd=3.2;lastCd=4;
-  state='count';gate.visible=true;
+  state='count';gate.visible=true;renderDaily();
   $('menu').classList.add('hide');$('over').classList.add('hide');$('hud').style.display='block';
 }
 function toMenu(){state='menu';reset();gate.visible=false;$('hud').style.display='none';$('over').classList.add('hide');$('menu').classList.remove('hide');drawLB()}
@@ -327,7 +348,10 @@ function gameOver(){
   const sc=score|0,rk=sc<2500?'Anak Baru Lintas Sumatra':sc<6000?'Supir Antarkota':sc<12000?'Raja Jalan Lintas':'Legenda Lintas Sumatra';
   $('res').textContent=`${rk}! Skor ${sc}, jarak ${dist|0} meter, ${gateN} checkpoint, ${coinN} koin.`;
   let nmv='';try{nmv=localStorage.getItem('lsr_name')||''}catch(e){}$('nm').value=nmv;
-  drawLB();$('over').classList.remove('hide');setTimeout(()=>$('nm').focus(),150);
+  addProfileCoins(coinN);
+  try{localStorage.setItem('lsr_best_dist',String(Math.max(+(localStorage.getItem('lsr_best_dist')||0),dist|0)))}catch(e){}
+  finishDaily();$('res').textContent += ' Rekor jarak: '+(+(localStorage.getItem('lsr_best_dist')||0))+' m. Total koin profil: '+profileCoins()+'.';
+  drawLB();renderDaily();$('over').classList.remove('hide');setTimeout(()=>$('nm').focus(),150);
 }
 function saveScore(){
   const n=($('nm').value.trim()||'Pemain').slice(0,12);
@@ -395,7 +419,8 @@ function update(dt){
   p.inv=Math.max(0,p.inv-dt);
 
   /* lalu lintas */
-  const target=state==='menu'?8:Math.min(26,7+diff*5+gateN*3);
+  const ramp=Math.floor(dist/1800);
+  const target=state==='menu'?8:Math.min(34,7+diff*5+gateN*3+ramp*2);
   if(traffic.length<target&&state!=='over')spawn();
   for(let i=traffic.length-1;i>=0;i--){
     const t=traffic[i];t.z+=t.v*dt;
@@ -481,7 +506,7 @@ function update(dt){
 
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 
-setEnv(0);reset();lookX=cx(24);cam.position.set(p.x,4.3,-9.5);drawLB();
+setEnv(0);reset();lookX=cx(24);cam.position.set(p.x,4.3,-9.5);drawLB();renderDaily();
 const CV=[[9.5,4.3],[6,2.9],[-.3,1.45]];
 let paused=false,pr=Math.min(devicePixelRatio,2),ema=.016,fpsT=0;
 function applyPR(){renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight)}
