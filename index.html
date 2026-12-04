@@ -457,11 +457,29 @@ function update(dt){
       pads.push({m,lane:Math.random()*4|0,z:p.z+350+Math.random()*200,hit:false})}
   }
   magnetTimer=Math.max(0,magnetTimer-dt);if(magnetTimer>0){$('powerTag').textContent='🧲 MAGNET AKTIF '+magnetTimer.toFixed(1)+'s';$('powerTag').style.display='block'}else $('powerTag').style.display='none';
-  for(let i=coins.length-1;i>=0;i--){const c=coins[i],x=cx(c.z)+LANES[c.lane],dzz=c.z-p.z,dxx=x-p.x;if(magnetTimer>0&&Math.abs(dzz)<24)c.z+=(p.z+2-c.z)*Math.min(1,dt*3);
-    c.m.position.set(x,1.2,c.z);c.m.rotation.y+=dt*5;
-    if(playing&&Math.abs(dzz)<2.6&&Math.abs(dxx)<2.2){coinN++;score+=100;time+=.3;p.nit=Math.min(100,p.nit+2);
-      beep(700+(coinN%8)*60,.08,'triangle',.1);scene.remove(c.m);coins.splice(i,1);continue}
-    if(dzz<-30){scene.remove(c.m);coins.splice(i,1)}}
+  for(let i=coins.length-1;i>=0;i--){
+    const c=coins[i];
+    let x=cx(c.z)+LANES[c.lane];
+    if(c.x===undefined)c.x=x;
+    if(magnetTimer>0&&playing){
+      const dz0=c.z-p.z,dx0=c.x-p.x;
+      if(Math.abs(dz0)<42&&Math.abs(dx0)<20){
+        const pull=Math.min(1,dt*5.5);
+        c.z+=(p.z+1.8-c.z)*pull;
+        c.x+=(p.x-c.x)*pull;
+      }
+    }else{
+      c.x=x;
+    }
+    const dzz=c.z-p.z,dxx=c.x-p.x;
+    c.m.position.set(c.x,1.2+Math.sin(performance.now()*.006+i)*.08,c.z);
+    c.m.rotation.y+=dt*5;
+    if(playing&&Math.abs(dzz)<3.2&&Math.abs(dxx)<2.8){
+      coinN++;score+=100;time+=.3;p.nit=Math.min(100,p.nit+2);
+      beep(700+(coinN%8)*60,.08,'triangle',.1);scene.remove(c.m);coins.splice(i,1);continue
+    }
+    if(dzz<-30){scene.remove(c.m);coins.splice(i,1)}
+  }
   for(let i=powerups.length-1;i>=0;i--){const o=powerups[i],x=cx(o.z)+LANES[o.lane],dzz=o.z-p.z,dxx=x-p.x;o.m.position.set(x,1.5+Math.sin(performance.now()*.004+i)*.3,o.z);o.m.rotation.y+=dt*1.8;o.m.rotation.x+=dt*.8;if(playing&&Math.abs(dzz)<3&&Math.abs(dxx)<2.5){if(o.def.id==='magnet'){magnetTimer=9;toast('MAGNET KOIN AKTIF!',1100)}else if(o.def.id==='shield'){p.inv=Math.max(p.inv,4);toast('PERISAI AKTIF!',1100)}else{p.nit=100;p.boost=2.5;toast('NITRO PENUH!',1100)}beep(880,.18,'triangle',.16);scene.remove(o.m);powerups.splice(i,1);continue}if(dzz<-35){scene.remove(o.m);powerups.splice(i,1)}}
   for(let i=pads.length-1;i>=0;i--){const d=pads[i],x=cx(d.z)+LANES[d.lane],dzz=d.z-p.z,dxx=x-p.x;
     d.m.position.set(x,.05,d.z);d.m.rotation.y=Math.atan(dcx(d.z));
