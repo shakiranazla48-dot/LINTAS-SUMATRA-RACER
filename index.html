@@ -59,7 +59,7 @@ input{font:inherit;font-size:24px;padding:8px 12px;border:3px solid #ffd24a;back
 #toast{letter-spacing:1px}
 @media(max-width:700px){.panel{align-items:flex-start;padding:22px 6vw;gap:10px}#menu{padding:20px 6vw}h1{font-size:clamp(38px,12vw,68px)}.panel p{font-size:18px}.keys{font-size:15px}}
 
-.daily-card{max-width:390px;width:min(88vw,390px);padding:14px 16px;border:1px solid rgba(255,210,74,.7);border-left:5px solid #ffd24a;border-radius:9px;background:linear-gradient(135deg,rgba(30,20,48,.94),rgba(70,32,48,.8));box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:5px;color:#fff4e6;text-align:left}.daily-card b{font-size:11px;letter-spacing:2px;color:#ffd24a}.daily-card strong{font-size:19px;color:white}.daily-card span{font-size:13px;line-height:1.35}.daily-card small{font-size:11px;color:#ffe08a;letter-spacing:.4px}.profile-strip{padding:8px 13px;border-radius:6px;background:rgba(255,210,74,.12);border:1px solid rgba(255,210,74,.35);color:#ffe08a;font-weight:800;letter-spacing:.7px}
+.daily-card{max-width:390px;width:min(88vw,390px);padding:14px 16px;border:1px solid rgba(255,210,74,.7);border-left:5px solid #ffd24a;border-radius:9px;background:linear-gradient(135deg,rgba(30,20,48,.94),rgba(70,32,48,.8));box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:5px;color:#fff4e6;text-align:left}.daily-card b{font-size:11px;letter-spacing:2px;color:#ffd24a}.daily-card strong{font-size:19px;color:white}.daily-card span{font-size:13px;line-height:1.35}.daily-card small{font-size:11px;color:#ffe08a;letter-spacing:.4px}.profile-strip{padding:8px 13px;border-radius:6px;background:rgba(255,210,74,.12);border:1px solid rgba(255,210,74,.35);color:#ffe08a;font-weight:800;letter-spacing:.7px}.power-tag{position:absolute;top:max(112px,calc(env(safe-area-inset-top) + 105px));left:50%;transform:translateX(-50%);padding:7px 14px;border:1px solid #ffd24a;border-radius:20px;background:rgba(28,18,51,.88);color:#ffd24a;font:14px Bungee,Impact,sans-serif;white-space:nowrap;display:none;text-shadow:0 1px 5px #000}
 </style>
 </head>
 <body>
@@ -69,7 +69,7 @@ input{font:inherit;font-size:24px;padding:8px 12px;border:3px solid #ffd24a;back
   <div class="tl" id="tl"><b id="time">45.0</b><i>detik tersisa</i></div>
   <div class="tc"><b id="score">0</b><i id="rk">skor</i></div>
   <div class="tr"><b id="dist">0</b><i>meter</i></div>
-  <div class="pol" id="pol"></div>
+  <div class="pol" id="pol"></div><div class="power-tag" id="powerTag">POWER-UP</div>
   <div class="prog"><i id="gl">Checkpoint 1</i><div class="bar"><span id="gp" style="width:0"></span></div></div>
   <div class="bl"><b id="spd">0</b><i>km/jam</i></div>
   <div class="br"><i>Nitro</i><div class="bar"><span id="nit"></span></div></div>
@@ -260,7 +260,7 @@ function emit(x,y,z,vx,vy,vz,c,L,sz){const q=pm[pIx++%pm.length];q.m.visible=tru
 function stepP(dt){pm.forEach(q=>{if(q.l<=0)return;q.l-=dt;if(q.l<=0){q.m.visible=false;return}q.m.position.addScaledVector(q.v,dt);q.m.material.opacity=q.l/q.L;q.m.scale.setScalar(q.s*(.5+q.l/q.L))})}
 const TC=[0xf2c94c,0x3aa6c8,0xe8e2d4,0x7ed17c,0xb06ad8,0xff8fa3];
 const coinG=new THREE.BoxGeometry(1,1,.18),coinM=new THREE.MeshBasicMaterial({color:0xffd24a}),padM=new THREE.MeshBasicMaterial({color:0xff7a2e});
-let coins=[],pads=[];const lines=[];
+let coins=[],pads=[],powerups=[];const lines=[];const powerGeo=new THREE.OctahedronGeometry(1.25);const powerDefs=[{id:'magnet',color:0x42d9ff},{id:'shield',color:0x65f28b},{id:'nitro',color:0xff9b36}];const powerMats=powerDefs.map(x=>new THREE.MeshBasicMaterial({color:x.color,wireframe:true}));
 const lm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.45,fog:false});
 for(let i=0;i<40;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,4),lm),a=Math.random()*6.28,r=4+Math.random()*9;
   l.position.set(Math.cos(a)*r,Math.sin(a)*r*.6,-Math.random()*80);cam.add(l);lines.push(l)}
@@ -303,9 +303,9 @@ function dayKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)
 function getDaily(){let d;try{d=JSON.parse(localStorage.getItem('lsr_daily')||'null')}catch(e){}const key=dayKey();if(!d||d.day!==key){const now=new Date(),idx=(now.getFullYear()*372+(now.getMonth()+1)*31+now.getDate())%dailyTasks.length;d={day:key,task:dailyTasks[idx].id,done:false};try{localStorage.setItem('lsr_daily',JSON.stringify(d))}catch(e){}}return d}
 function dailyTask(){const d=getDaily();return dailyTasks.find(t=>t.id===d.task)||dailyTasks[0]}
 function dailyValue(t){return t.id==='coins'?coinN:t.id==='gates'?gateN:t.id==='distance'?Math.floor(dist):Math.floor(score)}
-function profileCoins(){try{return +(localStorage.getItem('lsr_profile_coins')||0)}catch(e){return 0}}
+function profileCoins(){try{return +(localStorage.getItem('lsr_profile_coins')||0)}catch(e){return 0}}function playerXP(){try{return +(localStorage.getItem('lsr_xp')||0)}catch(e){return 0}}function playerLevel(x=playerXP()){return Math.floor(x/500)+1}function addXP(n){try{localStorage.setItem('lsr_xp',String(playerXP()+n))}catch(e){}}
 function addProfileCoins(n){try{localStorage.setItem('lsr_profile_coins',String(profileCoins()+n))}catch(e){}}
-function renderDaily(){const d=getDaily(),t=dailyTask(),html='<b>🎯 TANTANGAN HARI INI</b><strong>'+t.title+'</strong><span>'+t.desc+'</span><small>'+(d.done?'SELESAI • HADIAH SUDAH DIKLAIM':'Selesaikan dalam satu balapan untuk bonus 250 koin profil')+'</small>';['dailyMenu','dailyOver'].forEach(id=>{const el=$(id);if(el)el.innerHTML=html});const ps=$('profileStrip');if(ps)ps.textContent='🪙 KOIN PROFIL: '+profileCoins()+' • REKOR JARAK: '+(+(localStorage.getItem('lsr_best_dist')||0))+' m'}
+function renderDaily(){const d=getDaily(),t=dailyTask(),html='<b>🎯 TANTANGAN HARI INI</b><strong>'+t.title+'</strong><span>'+t.desc+'</span><small>'+(d.done?'SELESAI • HADIAH SUDAH DIKLAIM':'Selesaikan dalam satu balapan untuk bonus 250 koin profil')+'</small>';['dailyMenu','dailyOver'].forEach(id=>{const el=$(id);if(el)el.innerHTML=html});const ps=$('profileStrip');if(ps)ps.textContent='🪙 KOIN: '+profileCoins()+' • LEVEL '+playerLevel()+' ('+playerXP()+' XP) • REKOR: '+(+(localStorage.getItem('lsr_best_dist')||0))+' m'}
 function finishDaily(){const d=getDaily(),t=dailyTask();if(!d.done&&dailyValue(t)>=t.goal){d.done=true;try{localStorage.setItem('lsr_daily',JSON.stringify(d))}catch(e){}addProfileCoins(250);toast('TANTANGAN SELESAI! +250 KOIN PROFIL',2200);beep(1040,.35,'triangle',.2)}renderDaily()}
 
 /* ---------- input ---------- */
@@ -329,10 +329,10 @@ document.querySelectorAll('#touch button').forEach(b=>{
 });
 
 /* ---------- game ---------- */
-let diff=1,polSirT=0,polFlip=false,camM=0,coinN=0,state='menu',p,traffic=[],time=45,score=0,dist=0,gateZ=1000,gateStart=0,envT=0,fxA=0,best=0,beat=false,idle=0,gateN=0,combo=0,comboT=0,cd=0,lastCd=0,lookX=0,toastT;
+let diff=1,polSirT=0,polFlip=false,camM=0,coinN=0,state='menu',p,traffic=[],time=45,score=0,dist=0,gateZ=1000,gateStart=0,envT=0,fxA=0,best=0,beat=false,idle=0,gateN=0,combo=0,comboT=0,cd=0,lastCd=0,lookX=0,toastT,magnetTimer=0;
 function toast(m,ms=1100){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}
 function reset(){
-  traffic.forEach(t=>scene.remove(t.m));traffic=[];coins.forEach(c=>scene.remove(c.m));coins=[];pads.forEach(c=>scene.remove(c.m));pads=[];
+  traffic.forEach(t=>scene.remove(t.m));traffic=[];coins.forEach(c=>scene.remove(c.m));coins=[];pads.forEach(c=>scene.remove(c.m));pads=[];powerups.forEach(o=>scene.remove(o.m));powerups=[];magnetTimer=0;$('powerTag').style.display='none';
   p={x:cx(0)+2,z:0,v:0,st:0,nit:60,inv:0,sh:0,boost:0,gap:90};
   layout();
 }
@@ -348,9 +348,9 @@ function gameOver(){
   const sc=score|0,rk=sc<2500?'Anak Baru Lintas Sumatra':sc<6000?'Supir Antarkota':sc<12000?'Raja Jalan Lintas':'Legenda Lintas Sumatra';
   $('res').textContent=`${rk}! Skor ${sc}, jarak ${dist|0} meter, ${gateN} checkpoint, ${coinN} koin.`;
   let nmv='';try{nmv=localStorage.getItem('lsr_name')||''}catch(e){}$('nm').value=nmv;
-  addProfileCoins(coinN);
+  addProfileCoins(coinN);const earnedXP=Math.max(25,Math.floor(dist/20)+Math.floor(score/100));const oldLevel=playerLevel();addXP(earnedXP);const newLevel=playerLevel();if(newLevel>oldLevel)toast('LEVEL NAIK! LEVEL '+newLevel,2200);
   try{localStorage.setItem('lsr_best_dist',String(Math.max(+(localStorage.getItem('lsr_best_dist')||0),dist|0)))}catch(e){}
-  finishDaily();$('res').textContent += ' Rekor jarak: '+(+(localStorage.getItem('lsr_best_dist')||0))+' m. Total koin profil: '+profileCoins()+'.';
+  finishDaily();$('res').textContent += ' Rekor jarak: '+(+(localStorage.getItem('lsr_best_dist')||0))+' m. Total koin profil: '+profileCoins()+'. +' + earnedXP + ' XP (Level '+playerLevel()+').';
   drawLB();renderDaily();$('over').classList.remove('hide');setTimeout(()=>$('nm').focus(),150);
 }
 function saveScore(){
@@ -433,6 +433,8 @@ function update(dt){
     if(dzz<-60||dzz>700){scene.remove(t.m);traffic.splice(i,1)}
   }
 
+  /* power-up spawn: magnet, shield, nitro */
+  if(state==='play'&&powerups.length<2&&Math.random()<dt*.16){const def=powerDefs[Math.random()*powerDefs.length|0],lane=Math.random()*4|0,z0=p.z+360+Math.random()*260,m=new THREE.Mesh(powerGeo,powerMats[powerDefs.indexOf(def)]);scene.add(m);powerups.push({m,def,lane,z:z0})}
   /* koin & pad turbo */
   if(state!=='over'){
     if(coins.length<24&&Math.random()<[.5,.44,.38][diff]){const lane=Math.random()*4|0,z0=p.z+300+Math.random()*150;
@@ -440,11 +442,13 @@ function update(dt){
     if(pads.length<2&&Math.random()<[.02,.018,.015][diff]){const m=box(3.6,.08,7,padM,0,.05,0);m.add(box(.5,.1,5,0xffffff));scene.add(m);
       pads.push({m,lane:Math.random()*4|0,z:p.z+350+Math.random()*200,hit:false})}
   }
-  for(let i=coins.length-1;i>=0;i--){const c=coins[i],x=cx(c.z)+LANES[c.lane],dzz=c.z-p.z,dxx=x-p.x;
+  magnetTimer=Math.max(0,magnetTimer-dt);if(magnetTimer>0){$('powerTag').textContent='🧲 MAGNET AKTIF '+magnetTimer.toFixed(1)+'s';$('powerTag').style.display='block'}else $('powerTag').style.display='none';
+  for(let i=coins.length-1;i>=0;i--){const c=coins[i],x=cx(c.z)+LANES[c.lane],dzz=c.z-p.z,dxx=x-p.x;if(magnetTimer>0&&Math.abs(dzz)<24)c.z+=(p.z+2-c.z)*Math.min(1,dt*3);
     c.m.position.set(x,1.2,c.z);c.m.rotation.y+=dt*5;
     if(playing&&Math.abs(dzz)<2.6&&Math.abs(dxx)<2.2){coinN++;score+=100;time+=.3;p.nit=Math.min(100,p.nit+2);
       beep(700+(coinN%8)*60,.08,'triangle',.1);scene.remove(c.m);coins.splice(i,1);continue}
     if(dzz<-30){scene.remove(c.m);coins.splice(i,1)}}
+  for(let i=powerups.length-1;i>=0;i--){const o=powerups[i],x=cx(o.z)+LANES[o.lane],dzz=o.z-p.z,dxx=x-p.x;o.m.position.set(x,1.5+Math.sin(performance.now()*.004+i)*.3,o.z);o.m.rotation.y+=dt*1.8;o.m.rotation.x+=dt*.8;if(playing&&Math.abs(dzz)<3&&Math.abs(dxx)<2.5){if(o.def.id==='magnet'){magnetTimer=9;toast('MAGNET KOIN AKTIF!',1100)}else if(o.def.id==='shield'){p.inv=Math.max(p.inv,4);toast('PERISAI AKTIF!',1100)}else{p.nit=100;p.boost=2.5;toast('NITRO PENUH!',1100)}beep(880,.18,'triangle',.16);scene.remove(o.m);powerups.splice(i,1);continue}if(dzz<-35){scene.remove(o.m);powerups.splice(i,1)}}
   for(let i=pads.length-1;i>=0;i--){const d=pads[i],x=cx(d.z)+LANES[d.lane],dzz=d.z-p.z,dxx=x-p.x;
     d.m.position.set(x,.05,d.z);d.m.rotation.y=Math.atan(dcx(d.z));
     if(playing&&!d.hit&&Math.abs(dzz)<3.5&&Math.abs(dxx)<2.4){d.hit=true;p.boost=1.5;p.v=Math.min(100,p.v+20);p.sh=Math.max(p.sh,.25);
