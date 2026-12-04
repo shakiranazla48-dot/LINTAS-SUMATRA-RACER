@@ -44,6 +44,20 @@ input{font:inherit;font-size:24px;padding:8px 12px;border:3px solid #ffd24a;back
 #fx{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,var(--f,#ff9a3e) 135%)}
 .prog{top:max(78px,calc(env(safe-area-inset-top) + 64px));left:50%;transform:translateX(-50%);width:min(320px,52vw);text-align:center}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+
+/* Polesan visual: arcade finish */
+.panel{background:radial-gradient(ellipse at 18% 50%,rgba(255,75,62,.18),transparent 48%),linear-gradient(90deg,rgba(18,13,38,.94),rgba(28,18,51,.78) 58%,rgba(28,18,51,.18));backdrop-filter:blur(3px)}
+#menu{padding:clamp(22px,5vw,64px);gap:clamp(10px,1.6vh,18px)}
+#menu p{color:#fff4e6;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.btn{border:2px solid #ffd24a;border-radius:5px;background:linear-gradient(135deg,#ff5945,#c92739);box-shadow:5px 5px 0 #1c1233,0 8px 24px rgba(255,75,62,.2);transition:transform .15s,filter .15s}
+.btn:hover{background:linear-gradient(135deg,#ff7652,#e13a43);filter:brightness(1.08);transform:skewX(-8deg) translateY(-2px)}
+.sw.df button{border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:7px 17px;background:rgba(28,18,51,.82);transition:background .15s,color .15s}
+.sw.df button.on{background:#ffd24a;color:#1c1233;border-color:#fff;box-shadow:0 0 0 2px rgba(255,210,74,.2)}
+.keys{border-left:3px solid #ffd24a;border-radius:0 7px 7px 0;background:rgba(28,18,51,.5);padding:9px 12px;line-height:1.4}
+.bar{border-radius:12px;transform:none;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.bar span{border-radius:12px}
+#toast{letter-spacing:1px}
+@media(max-width:700px){.panel{align-items:flex-start;padding:22px 6vw;gap:10px}#menu{padding:20px 6vw}h1{font-size:clamp(38px,12vw,68px)}.panel p{font-size:18px}.keys{font-size:15px}}
 </style>
 </head>
 <body>
@@ -63,7 +77,7 @@ input{font:inherit;font-size:24px;padding:8px 12px;border:3px solid #ffd24a;back
 <div id="fx"></div>
 <div class="panel" id="menu">
   <h1>Lintas<br>Sumatra<br>Racer</h1>
-  <p>Salip angkot, mobil, dan truk di jalan lintas. Kumpulkan koin, injak pad oranye untuk turbo, dan lewati checkpoint sebelum waktu habis.</p>
+  <p>Salip angkot, mobil, dan truk di jalan lintas Sumatra. Kumpulkan koin, gunakan turbo, dan lewati checkpoint. Semakin jauh kamu melaju, semakin padat lalu lintas dan semakin agresif polisi.</p>
   <div><i style="font-style:normal;font-size:20px">Pilih warna mobil</i><div class="sw" id="sw"></div></div>
   <div><i style="font-style:normal;font-size:20px">Tingkat kesulitan</i><div class="sw df" id="df"></div></div>
   <button class="btn" id="go">Mulai balapan</button>
@@ -324,7 +338,7 @@ const swEl=$('sw');
 [0xff4b3e,0xffd24a,0x2ec4d6,0xb06ad8,0xf4efe0].forEach((c,i)=>{const b=document.createElement('button');
   b.style.background='#'+c.toString(16).padStart(6,'0');b.setAttribute('aria-label','Warna mobil '+(i+1));if(!i)b.className='on';
   b.onclick=()=>{carMat.color.setHex(c);[...swEl.children].forEach(x=>x.className='');b.className='on'};swEl.appendChild(b)});
-['Santai','Normal','Gila'].forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;if(i===1)b.className='on';
+['Santai','Normal','Ekstrem'].forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;if(i===1)b.className='on';
   b.onclick=()=>{diff=i;[...$('df').children].forEach(x=>x.className='');b.className='on'};$('df').appendChild(b)});
 $('go').onclick=start;
 $('save').onclick=()=>{saveScore();start()};
@@ -332,18 +346,18 @@ $('skip').onclick=toMenu;
 $('nm').addEventListener('keydown',e=>{if(e.key==='Enter'){saveScore();start()}});
 
 function spawn(){
-  const z=p.z+280+Math.random()*260,lane=Math.random()*4|0;
+  const z=p.z+(diff===2?210:diff===1?250:280)+Math.random()*(diff===2?210:diff===1?235:260),lane=Math.random()*4|0;
   if(traffic.some(t=>t.lane===lane&&Math.abs(t.z-z)<45))return;
-  const r=Math.random(),type=(r<.18&&lane<2)?'truck':r<.5?'angkot':'car';
+  const r=Math.random(),truckChance=[.14,.2,.29][diff],type=(r<truckChance&&lane<2)?'truck':r<[.48,.56,.64][diff]?'angkot':'car';
   const col=type==='angkot'?0x2fa05f:TC[Math.random()*TC.length|0];
   const m=makeCar(type,col);scene.add(m);
-  traffic.push({m,lane,z,v:LSP[lane],len:m.userData.len,wid:m.userData.wid,sc:false});
+  traffic.push({m,lane,z,v:LSP[lane]*(1+diff*.1+Math.min(gateN*.012,.16)),len:m.userData.len,wid:m.userData.wid,sc:false});
 }
 function crash(t,dxx,dzz){
-  p.inv=1.6;p.sh=.7;combo=0;time=Math.max(0,time-2);fxA=.9;
+  p.inv=[1.6,1.3,1.0][diff];p.sh=.55;combo=0;time=Math.max(0,time-[2,3,4][diff]);fxA=.9;
   for(let k=0;k<14;k++)emit(p.x,1,p.z,(Math.random()-.5)*14,2+Math.random()*5,(Math.random()-.3)*8,0xffd24a,.6,.3);
   if(dzz>0){p.z=Math.min(p.z,t.z-(t.len+3.8)/2-.5);p.v=Math.min(p.v*.4,t.v*.5)}else p.v=Math.max(p.v,t.v+4);
-  p.x+=(dxx>0?-1:1)*1.2;toast('Tabrakan! -2 detik',900);beep(110,.35,'sawtooth',.25);
+  p.x+=(dxx>0?-1:1)*1.2;toast('Tabrakan! -'+[2,3,4][diff]+' detik',900);beep(110,.35,'sawtooth',.25);
 }
 
 function update(dt){
@@ -371,17 +385,17 @@ function update(dt){
   else p.x+=-p.st*(12+p.v*.16)*dt+dcx(p.z)*dz*.8;
   const rel=p.x-cx(p.z);if(Math.abs(rel)>26)p.x=cx(p.z)+Math.sign(rel)*26;
   if(playing){
-    p.nit=nit?Math.max(0,p.nit-30*dt):Math.min(100,p.nit+3*dt);
+    p.nit=nit?Math.max(0,p.nit-30*dt):Math.min(100,p.nit+[3,2.2,1.4][diff]*dt);
     time-=dt;dist+=dz;score+=dz*.5*[.8,1,1.3][diff];
     if(comboT>0){comboT-=dt;if(comboT<=0)combo=0}
     if(time<=0){time=0;gameOver()}
-    if(p.z>gateZ){gateN++;gateText('CHECKPOINT '+(gateN+1));if(gateN===1)setTimeout(()=>toast('Awas, polisi mulai mengejar!',1600),1500);const b=Math.max(12,22-gateN);time+=b;score+=500;
+    if(p.z>gateZ){gateN++;gateText('CHECKPOINT '+(gateN+1));if(gateN===1)setTimeout(()=>toast('Awas, polisi mulai mengejar!',1600),1500);const b=Math.max(8,[22,18,14][diff]-Math.floor(gateN*.7));time+=b;score+=500;
       toast(`Checkpoint! +${b} detik`,1400);beep(660,.15);setTimeout(()=>beep(990,.3),120);gateStart=gateZ;gateZ+=1000+gateN*100}
   }
   p.inv=Math.max(0,p.inv-dt);
 
   /* lalu lintas */
-  const target=state==='menu'?8:Math.min(20,7+diff*3+gateN*2);
+  const target=state==='menu'?8:Math.min(26,7+diff*5+gateN*3);
   if(traffic.length<target&&state!=='over')spawn();
   for(let i=traffic.length-1;i>=0;i--){
     const t=traffic[i];t.z+=t.v*dt;
@@ -396,9 +410,9 @@ function update(dt){
 
   /* koin & pad turbo */
   if(state!=='over'){
-    if(coins.length<24&&Math.random()<.5){const lane=Math.random()*4|0,z0=p.z+300+Math.random()*150;
+    if(coins.length<24&&Math.random()<[.5,.44,.38][diff]){const lane=Math.random()*4|0,z0=p.z+300+Math.random()*150;
       if(!coins.some(c=>c.lane===lane&&Math.abs(c.z-z0)<60))for(let k=0;k<6;k++){const m=new THREE.Mesh(coinG,coinM);scene.add(m);coins.push({m,lane,z:z0+k*7})}}
-    if(pads.length<2&&Math.random()<.02){const m=box(3.6,.08,7,padM,0,.05,0);m.add(box(.5,.1,5,0xffffff));scene.add(m);
+    if(pads.length<2&&Math.random()<[.02,.018,.015][diff]){const m=box(3.6,.08,7,padM,0,.05,0);m.add(box(.5,.1,5,0xffffff));scene.add(m);
       pads.push({m,lane:Math.random()*4|0,z:p.z+350+Math.random()*200,hit:false})}
   }
   for(let i=coins.length-1;i>=0;i--){const c=coins[i],x=cx(c.z)+LANES[c.lane],dzz=c.z-p.z,dxx=x-p.x;
@@ -442,8 +456,8 @@ function update(dt){
   const slp=playing&&traffic.some(t=>{const dz=t.z-p.z,dx=cx(t.z)+LANES[t.lane]-p.x;return dz>3&&dz<18&&Math.abs(dx)<1.5});
   if(slp){p.slip=(p.slip||0)+dt;p.nit=Math.min(100,p.nit+8*dt);p.v+=6*dt;if(p.slip>.7&&!p.sT){p.sT=1;toast('Slipstream!',600);beep(600,.1,'triangle')}}else{p.slip=0;p.sT=0}
   if(state==='over'){idle+=dt;if(idle>30)toMenu()}else idle=0;
-  if(playing&&gateN>=1){const pv=Math.min(78,46+gateN*3)*[.92,1,1.06][diff];p.gap=Math.min(90,p.gap+(p.v-pv)*dt);
-    if(p.gap<10){time=Math.max(0,time-4);p.v*=.5;p.gap=45;p.sh=.7;fxA=.9;toast('Ditilang! -4 detik',1200);beep(100,.4,'sawtooth',.25)}
+  if(playing&&gateN>=1){const pv=Math.min(92,46+gateN*4)*[.88,1.08,1.24][diff];p.gap=Math.min(90,p.gap+(p.v-pv)*dt);
+    if(p.gap<[14,12,10][diff]){time=Math.max(0,time-[3,4,5][diff]);p.v*=.5;p.gap=45;p.sh=.7;fxA=.9;toast('Ditilang! -4 detik',1200);beep(100,.4,'sawtooth',.25)}
     polSirT-=dt;if(p.gap<35&&polSirT<=0){polSirT=.4;polFlip=!polFlip;beep(polFlip?760:960,.3,'sine',.09)}
     polEl.style.display=p.gap<35?'block':'none';polEl.textContent='Polisi '+(p.gap|0)+' m';
     police.visible=p.gap<30;police.position.set(p.x,0,p.z-p.gap);police.rotation.y=Math.atan(dcx(p.z-p.gap));
